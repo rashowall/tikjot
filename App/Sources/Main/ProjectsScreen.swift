@@ -31,6 +31,7 @@ struct ProjectsScreen: View {
                 Button { creating = true } label: { Label(String(localized: "New project"), systemImage: "plus") }.buttonStyle(.pill)
             }
             .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
+            .windowDragArea()
             Divider().opacity(0.5)
             HStack(spacing: 0) {
                 ScrollView {

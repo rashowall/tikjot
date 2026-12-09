@@ -121,6 +121,7 @@ struct StatisticsScreen: View {
             .background(Capsule().fill(DS.C.surface)).overlay(Capsule().inset(by: 0.5).stroke(DS.C.border, lineWidth: 1))
         }
         .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
+        .windowDragArea()
     }
 
     private var periodTitle: String {

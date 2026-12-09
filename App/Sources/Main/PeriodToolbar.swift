@@ -125,6 +125,7 @@ struct PeriodToolbar<AddMenu: View>: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 10)
+        .windowDragArea()
     }
 
     @ViewBuilder private func balanceStat(_ balance: Seconds) -> some View {

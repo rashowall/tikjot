@@ -780,7 +780,8 @@ struct GapSuggestions: View {
         let es = model.ledger.workEntries(on: day)
         let prev = es.last { $0.effectiveEnd(now: model.now) <= gap.start.addingTimeInterval(1) }
         let next = es.first { $0.start >= gap.end.addingTimeInterval(-1) }
-        let lunchish = gap.seconds >= 20 * 60 && Calendar.current.component(.hour, from: gap.start) >= 11 && Calendar.current.component(.hour, from: gap.start) <= 14
+        // Lunch = a gap of 20 min+ starting 11:00–13:59 (owner 2026-12-09: a break from 14:03 is not lunch).
+        let lunchish = gap.seconds >= 20 * 60 && (11...13).contains(Calendar.current.component(.hour, from: gap.start))
         let delta = "+" + DurationFormat.short(gap.seconds)
         let opts = options(prev: prev, next: next, lunchish: lunchish, delta: delta)
         VStack(alignment: .leading, spacing: 2) {
@@ -827,7 +828,7 @@ struct GapSuggestions: View {
         let breakOption = Option(id: .breakTime, icon: "cup.and.saucer", title: String(localized: "Mark as a break"),
                                  sub: AnyView(subText(lunchish ? String(localized: "Lunch · doesn't count, the gap stops asking")
                                                                : String(localized: "Doesn't count, the gap stops asking"))),
-                                 key: "B") { model.markBreak(from: gap.start, to: gap.end) }
+                                 key: "B") { model.markBreak(from: gap.start, to: gap.end, lunch: lunchish) }
         // Beta feedback 2026-10-08 (row 9, D2): a doctor's visit covering exactly the gap — an hours absence, undoable like the rest.
         let doctor = model.absenceType(AbsenceType.doctor.id) ?? .doctor
         let doctorOption = Option(id: .doctor, icon: doctor.icon, title: AppModel.builtinName(.doctor),

@@ -10328,6 +10328,16 @@
         }
       }
     },
+    "Lunch break" : {
+      "localizations" : {
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obedná prestávka"
+          }
+        }
+      }
+    },
     "Mac slept with a timer running" : {
       "localizations" : {
         "sk" : {
@@ -12368,6 +12378,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otvoriť %@ v Jire"
+          }
+        }
+      }
+    },
+    "Open %@ in Jira (⌘↩)" : {
+      "localizations" : {
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvoriť %@ v Jire (⌘↩)"
           }
         }
       }

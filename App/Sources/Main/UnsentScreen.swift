@@ -108,6 +108,7 @@ struct UnsentScreen: View {
                 }
             }
             .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
+            .windowDragArea()
             Divider().opacity(0.5)
             if !model.jiraConnected {
                 VStack(spacing: 12) {

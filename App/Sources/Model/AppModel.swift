@@ -214,6 +214,12 @@ final class AppModel {
         if let u = jiraURL(ref) { NSWorkspace.shared.open(u) }
     }
 
+    /// A task straight from a Jira search (the task picker) — it may not be saved yet, so no lookup by ref.
+    func openInJira(_ issue: Issue) {
+        guard let inst = data.instances.first(where: { $0.id == issue.instanceId }) else { return }
+        NSWorkspace.shared.open(inst.baseURL.appendingPathComponent("browse/\(issue.key)"))
+    }
+
     /// Project for a Jira issue via key rules (§6.3).
     func projectId(for issue: Issue) -> UUID? {
         data.rules.first { $0.instanceId == issue.instanceId && $0.value == issue.projectKey }?.projectId
@@ -544,9 +550,10 @@ final class AppModel {
         return entry
     }
 
-    /// Mark a gap as a break (§11.11): quiet row, doesn't count.
-    func markBreak(from: Date, to: Date) {
-        let e = TimeEntry(start: from, end: to, description: "Lunch break", kind: .breakTime)
+    /// Mark a gap as a break (§11.11): quiet row, doesn't count. Named "Lunch break" only around midday (the same
+    /// 11:00–13:59 start, 20 min+ rule the gap menu uses to offer it first); any other gap is just a "Break".
+    func markBreak(from: Date, to: Date, lunch: Bool) {
+        let e = TimeEntry(start: from, end: to, description: lunch ? String(localized: "Lunch break") : String(localized: "Break"), kind: .breakTime)
         var c = Changes()
         c.upsertEntries = [e]
         perform("Mark as a break", c, toast: String(localized: "Marked as a break · doesn't count"))

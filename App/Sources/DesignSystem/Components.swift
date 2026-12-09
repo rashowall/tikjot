@@ -780,3 +780,34 @@ struct CommandHover: ViewModifier {
 extension View {
     func commandHover(_ active: Binding<Bool>) -> some View { modifier(CommandHover(active: active)) }
 }
+
+// MARK: Window drag area
+
+extension View {
+    /// The screen header moves the window from any empty spot, not just the strip the (taller, transparent) title bar
+    /// covers: the header is ~62 pt, the title bar 28 pt (54 pt on macOS 26), so its lower part used to do nothing.
+    /// Buttons above it keep their clicks; a double-click does what System Settings says (zoom or minimise).
+    func windowDragArea() -> some View { background(WindowDragArea()) }
+}
+
+private struct WindowDragArea: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class DragView: NSView {
+        override var mouseDownCanMoveWindow: Bool { true }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) {
+            guard let window else { return }
+            if event.clickCount == 2 {
+                switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+                case "Minimize": window.performMiniaturize(nil)
+                case "None": break
+                default: window.performZoom(nil)
+                }
+            } else {
+                window.performDrag(with: event)
+            }
+        }
+    }
+}

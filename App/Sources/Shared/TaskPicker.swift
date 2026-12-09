@@ -30,6 +30,8 @@ struct TaskPicker: View {
     /// Set by ↑ ↓ only (not by hover): the list scrolls the highlighted row into view.
     @State private var scrollTarget: Int?
     @State private var newProjectName: String?
+    /// The pointer is on the highlighted row's ↗ (it turns brand text, like the inspector's link).
+    @State private var jiraHover = false
     /// The pin hint shows until the first pin, then never again (beta 2026-10-21: nobody found the star).
     @AppStorage("pinHintDone") private var pinHintDone = false
     @FocusState private var focused: Bool
@@ -215,6 +217,8 @@ struct TaskPicker: View {
         // ⌘P pins the highlighted task (the star's help promises it).
         .background {
             Button("") { pinHighlighted() }.keyboardShortcut("p").opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+            // ⌘↩ opens the highlighted task in Jira (↩ alone picks it).
+            Button("") { openHighlightedInJira() }.keyboardShortcut(.return, modifiers: .command).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
         }
         .onChange(of: anyPinned, initial: true) { _, p in if p { pinHintDone = true } }
         .onAppear {
@@ -244,7 +248,11 @@ struct TaskPicker: View {
     private func rowView(_ row: Row, index: Int?, isHighlighted: Bool) -> some View {
         // Tertiary text on the highlighted (brand-soft) row reads as secondary — text3 on brand-soft is under 4.5:1.
         let t3 = isHighlighted ? DS.C.text2 : DS.C.text3
-        Button { pick(row) } label: {
+        Button {
+            // ⌘-click opens the task in Jira instead of picking it — the same gesture as the day list and inspector.
+            if NSEvent.modifierFlags.contains(.command), case .issue(let i, _, _) = row { model.openInJira(i); return }
+            pick(row)
+        } label: {
             HStack(spacing: 8) {
                 switch row {
                 case .issue(let i, let sub, let muted):
@@ -273,6 +281,17 @@ struct TaskPicker: View {
                     }
                     // Room for ↩ on every row, left of the star: the star keeps the right edge
                     // and doesn't jump when a row is highlighted (owner 2026-10-21).
+                    // Many look-alike tasks (same name, other number): a peek in Jira without picking. Only on the
+                    // highlighted row, so the list stays as quiet as before.
+                    if isHighlighted {
+                        // The inspector's "Open in Jira ↗" glyph: quiet, brand text on hover.
+                        Button { model.openInJira(i) } label: {
+                            Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(jiraHover ? DS.C.brandText : t3)
+                        }
+                        .buttonStyle(.icon).onHover { jiraHover = $0 }.help(String(localized: "Open \(i.key) in Jira (⌘↩)"))
+                        .accessibilityLabel(String(localized: "Open \(i.key) in Jira"))
+                    }
                     Image(systemName: "return").font(.system(size: 10)).foregroundStyle(t3).opacity(isHighlighted ? 1 : 0)
                         .accessibilityHidden(!isHighlighted)
                     Button { model.togglePin(i) } label: {
@@ -316,6 +335,11 @@ struct TaskPicker: View {
         }
         .buttonStyle(.rowPress)
         .onHover { if $0, let index { highlighted = index } }
+        .contextMenu {
+            if case .issue(let i, _, _) = row {
+                Button { model.openInJira(i) } label: { Label(String(localized: "Open \(i.key) in Jira"), systemImage: "arrow.up.forward.square") }
+            }
+        }
     }
 
     private func pinHighlighted() {
@@ -324,6 +348,12 @@ struct TaskPicker: View {
         let pinned = model.data.issues.first { $0.id == i.id }?.pinned ?? false
         model.togglePin(i)
         model.showToast(pinned ? String(localized: "\(i.key) unpinned") : String(localized: "\(i.key) pinned"))
+    }
+
+    private func openHighlightedInJira() {
+        let rows = flatRows
+        guard rows.indices.contains(highlighted), case .issue(let i, _, _) = rows[highlighted] else { return }
+        model.openInJira(i)
     }
 
     private func pickHighlighted() {

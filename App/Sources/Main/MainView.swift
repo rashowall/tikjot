@@ -74,7 +74,7 @@ struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Color.clear.frame(height: 44) // traffic lights
+            Color.clear.frame(height: 44).windowDragArea() // traffic lights
             ForEach(MainSection.allCases) { s in
                 SidebarItem(section: s, compact: compact)
             }
